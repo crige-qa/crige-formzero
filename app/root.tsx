@@ -41,6 +41,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
+        {/* Wrangler's bundler wraps functions in __name(), including the theme script that is sent to the browser. */}
+        <script dangerouslySetInnerHTML={{ __html: "globalThis.__name=globalThis.__name||function(f){return f}" }} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
