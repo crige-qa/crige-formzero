@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useParams } from "react-router"
 import type { Route } from "./+types/forms.$formId.integration"
 import { Copy, Check, HelpCircle } from "lucide-react"
@@ -29,10 +29,10 @@ export default function IntegrationPage() {
   const [copiedCode, setCopiedCode] = useState(false)
   const [redirectUrl, setRedirectUrl] = useState("")
 
-  // Use browser location to construct endpoint
-  const formEndpoint = typeof window !== "undefined"
-    ? `${window.location.origin}/api/forms/${formId}/submissions`
-    : `/api/forms/${formId}/submissions`
+  // The browser's own address is only known after the page has loaded.
+  const [origin, setOrigin] = useState("")
+  useEffect(() => setOrigin(window.location.origin), [])
+  const formEndpoint = `${origin}/api/forms/${formId}/submissions`
 
   const htmlAction = redirectUrl.trim()
     ? `${formEndpoint}?redirect=${encodeURIComponent(redirectUrl.trim())}`
