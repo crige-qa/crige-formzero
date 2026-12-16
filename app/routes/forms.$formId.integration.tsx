@@ -32,7 +32,7 @@ export default function IntegrationPage() {
   // The browser's own address is only known after the page has loaded.
   const [origin, setOrigin] = useState("")
   useEffect(() => setOrigin(window.location.origin), [])
-  const formEndpoint = `${origin}/api/forms/${formId}/submissions`
+  const formEndpoint = `${origin}/f/${formId}`
 
   const htmlAction = redirectUrl.trim()
     ? `${formEndpoint}?redirect=${encodeURIComponent(redirectUrl.trim())}`

@@ -1,7 +1,6 @@
 import { createRequestHandler } from "react-router";
 import type { Identity, SigninEnv } from "./crige-signin.ts";
-import { gate } from "./gate.ts";
-import { handleSubmission } from "./submissions.ts";
+import { gate, publicResponse } from "./gate.ts";
 
 declare module "react-router" {
   export interface AppLoadContext {
@@ -20,14 +19,8 @@ const requestHandler = createRequestHandler(
 
 export default {
   async fetch(request, env, ctx) {
-    const { pathname } = new URL(request.url);
-
-    // Public paths.
-    if (pathname === "/api/health") return Response.json({ ok: true });
-    const submission = /^\/api\/forms\/([^/]+)\/submissions\/?$/.exec(pathname);
-    if (submission && !pathname.endsWith(".data")) {
-      return handleSubmission(request, env, ctx, submission[1]!);
-    }
+    const open = publicResponse(request, env, ctx);
+    if (open) return open;
 
     // Everything else needs Crige sign-in.
     const user = await gate(request, env as Env & SigninEnv);

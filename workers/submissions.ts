@@ -1,4 +1,4 @@
-/** The public endpoint websites post their forms to: POST /api/forms/:formId/submissions */
+/** The endpoint websites post their forms to: POST /f/:formId (also /api/forms/:formId/submissions, for local use). */
 import { sendEmail } from "./email.ts";
 import { page } from "./pages.ts";
 
@@ -100,7 +100,9 @@ export async function handleSubmission(
   };
 
   try {
-    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    // Behind Crige the front puts the real client address here. Without it everyone shares one bucket:
+    // other address headers (X-Forwarded-For, X-Real-IP) can be made up by the sender.
+    const ip = request.headers.get("cf-connecting-ip")?.trim() || "unknown";
     if (await overRateLimit(env.DB, ip)) {
       return fail(429, "Too many submissions", "Too many submissions. Please try again in a few minutes.");
     }

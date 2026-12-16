@@ -5,6 +5,7 @@ This is [FormZero](https://github.com/BohdanPetryshyn/formzero) by Bohdan Petrys
 **What changed**
 
 - Crige sign-in replaces better-auth for the whole dashboard. There are no accounts or passwords. Anyone who can open the app through Crige can manage all forms. A new form records the signed-in email (`forms.created_by`).
+- Websites post forms to `<origin>/f/<formId>`, which is open to anonymous visitors.
 - The submission endpoint has a honeypot field (`_gotcha`), a limit of 10 submissions per 10 minutes per IP address (only a salted hash is stored), a 100 KB body limit, and refuses empty submissions. It redirects only to http(s) addresses. Uploaded files are not stored, only their names.
 - The `/success` and `/error` pages are gone. The submission endpoint now returns those pages itself.
 - Email notifications use Resend instead of SMTP. Enter the API key, From address and recipient under **Email notifications** in the dashboard.
@@ -13,12 +14,18 @@ This is [FormZero](https://github.com/BohdanPetryshyn/formzero) by Bohdan Petrys
 
 **Paths**
 
-- Public: `POST` / `OPTIONS` `/api/forms/:formId/submissions`, `GET /api/health`
+- Public: `POST` / `OPTIONS` `<origin>/f/<formId>`. This is the address to put in your website's form. `crige.json` opens `/f/*` to anonymous visitors.
+- `<origin>/api/forms/<formId>/submissions` behaves the same and is kept for local use. Anonymous visitors can no longer reach it through Crige, so change any website that still posts to it.
+- The Worker also answers `GET /api/health` without sign-in.
 - Sign-in required: everything else. Static files in `dist/client` contain no data.
+
+**Rate limit**
+
+The limit is counted per address in the `CF-Connecting-IP` header. Behind Crige the front passes the real client IP in that header. If it is missing, all such requests share one `unknown` bucket; `X-Forwarded-For` and `X-Real-IP` are ignored.
 
 **Developing**
 
-`npm test` runs the sign-in tests. After changing `app/` or `workers/`, run `npm run bundle` and commit `dist/`. Crige installs `wrangler.jsonc` as it is, without building.
+`npm test` runs the sign-in and public endpoint tests (Node 24). After changing `app/` or `workers/`, run `npm run bundle` and commit `dist/`. Crige installs `wrangler.jsonc` as it is, without building.
 
 To try the dashboard locally, pass `--var CRIGE_APP_ID:<id>` and `--var DEV_LOCAL_JWKS:<public key set as JSON>` to `wrangler dev --local`, and send a matching `CRIGE-Identity` header. `DEV_LOCAL_JWKS` only works for requests to `127.0.0.1` or `localhost`.
 
