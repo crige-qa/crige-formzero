@@ -1,124 +1,44 @@
-import { requireAuth } from "~/lib/require-auth.server"
 import type { Route } from "./+types/settings.notifications"
 import { data } from "react-router"
+import { readEmailForm } from "~/lib/settings.server"
 
-export async function loader({ context, request }: Route.LoaderArgs) {
-  const database = context.cloudflare.env.DB
-
-  // Fetch global settings
-  const settings = await database
-    .prepare("SELECT * FROM settings WHERE id = 'global'")
-    .first()
+export async function loader({ context }: Route.LoaderArgs) {
+  const row = await context.cloudflare.env.DB
+    .prepare("SELECT resend_api_key, from_email, to_email FROM settings WHERE id = 'global'")
+    .first<{ resend_api_key: string; from_email: string; to_email: string }>()
 
   return data({
-    settings: settings || null,
+    settings: {
+      keySet: Boolean(row?.resend_api_key),
+      keyLast4: row?.resend_api_key?.slice(-4) ?? "",
+      from_email: row?.from_email ?? "",
+      to_email: row?.to_email ?? "",
+    },
   })
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const database = context.cloudflare.env.DB
 
-  await requireAuth(request, database)
-
-  // Handle DELETE request - clear settings
   if (request.method === "DELETE") {
-    try {
-      await database
-        .prepare("DELETE FROM settings WHERE id = 'global'")
-        .run()
-
-      return data({ success: true }, { status: 200 })
-    } catch (error) {
-      console.error("Error clearing settings:", error)
-      return data(
-        { success: false, error: "Failed to clear settings" },
-        { status: 500 }
-      )
-    }
+    await database.prepare("DELETE FROM settings WHERE id = 'global'").run()
+    return data({ success: true, error: "" }, { status: 200 })
   }
-
-  // Handle POST request - save settings
   if (request.method !== "POST") {
-    return data(
-      { success: false, error: "Method not allowed" },
-      { status: 405 }
-    )
+    return data({ success: false, error: "Method not allowed" }, { status: 405 })
   }
 
-  try {
-    // Parse form data
-    const formData = await request.formData()
-    const notification_email = formData.get("notification_email") as string
-    const notification_email_password = formData.get("notification_email_password") as string
-    const smtp_host = formData.get("smtp_host") as string
-    const smtp_port = formData.get("smtp_port") as string
-
-    // Validate required fields
-    if (!notification_email || !notification_email_password || !smtp_host || !smtp_port) {
-      return data(
-        { success: false, error: "Missing required fields" },
-        { status: 400 }
-      )
-    }
-
-    // Check if global settings already exist
-    const existingSettings = await database
-      .prepare("SELECT id FROM settings WHERE id = 'global'")
-      .first()
-
-    const updatedAt = Date.now()
-
-    if (existingSettings) {
-      // Update existing settings
-      await database
-        .prepare(`
-          UPDATE settings
-          SET notification_email = ?,
-              notification_email_password = ?,
-              smtp_host = ?,
-              smtp_port = ?,
-              smtp_secure = 1,
-              updated_at = ?
-          WHERE id = 'global'
-        `)
-        .bind(
-          notification_email,
-          notification_email_password,
-          smtp_host,
-          parseInt(smtp_port, 10),
-          updatedAt
-        )
-        .run()
-    } else {
-      // Create new global settings
-      await database
-        .prepare(`
-          INSERT INTO settings (
-            id,
-            notification_email,
-            notification_email_password,
-            smtp_host,
-            smtp_port,
-            smtp_secure,
-            updated_at
-          ) VALUES ('global', ?, ?, ?, ?, 1, ?)
-        `)
-        .bind(
-          notification_email,
-          notification_email_password,
-          smtp_host,
-          parseInt(smtp_port, 10),
-          updatedAt
-        )
-        .run()
-    }
-
-    return data({ success: true }, { status: 200 })
-  } catch (error) {
-    console.error("Error saving settings:", error)
-    return data(
-      { success: false, error: "Failed to save settings" },
-      { status: 500 }
-    )
+  const config = await readEmailForm(request, database)
+  if (!config) {
+    return data({ success: false, error: "Fill in the API key, From and To addresses" }, { status: 400 })
   }
+  await database
+    .prepare(
+      "INSERT INTO settings (id, resend_api_key, from_email, to_email, updated_at) VALUES ('global', ?, ?, ?, ?) " +
+        "ON CONFLICT (id) DO UPDATE SET resend_api_key = excluded.resend_api_key, from_email = excluded.from_email, " +
+        "to_email = excluded.to_email, updated_at = excluded.updated_at"
+    )
+    .bind(config.apiKey, config.from, config.to, Date.now())
+    .run()
+  return data({ success: true, error: "" }, { status: 200 })
 }

@@ -1,3 +1,29 @@
+## Packaged for Crige
+
+This is [FormZero](https://github.com/BohdanPetryshyn/formzero) by Bohdan Petryshyn, taken at commit `a4ddde255457d1e6ddf55b5f24b51809d18501f3`, under the MIT licence (see [LICENSE](LICENSE)). It is packaged as a Crige Marketplace app. The rest of this README is upstream's; where it talks about deploy buttons, accounts, the auth secret or SMTP, it does not apply to this package.
+
+**What changed**
+
+- Crige sign-in replaces better-auth for the whole dashboard. There are no accounts or passwords. Anyone who can open the app through Crige can manage all forms. A new form records the signed-in email (`forms.created_by`).
+- The submission endpoint has a honeypot field (`_gotcha`), a limit of 10 submissions per 10 minutes per IP address (only a salted hash is stored), a 100 KB body limit, and refuses empty submissions. It redirects only to http(s) addresses. Uploaded files are not stored, only their names.
+- The `/success` and `/error` pages are gone. The submission endpoint now returns those pages itself.
+- Email notifications use Resend instead of SMTP. Enter the API key, From address and recipient under **Email notifications** in the dashboard.
+- CSV export neutralises values that a spreadsheet would run as a formula.
+- One clean database migration; the build output is committed in `dist/`.
+
+**Paths**
+
+- Public: `POST` / `OPTIONS` `/api/forms/:formId/submissions`, `GET /api/health`
+- Sign-in required: everything else. Static files in `dist/client` contain no data.
+
+**Developing**
+
+`npm test` runs the sign-in tests. After changing `app/` or `workers/`, run `npm run bundle` and commit `dist/`. Crige installs `wrangler.jsonc` as it is, without building.
+
+To try the dashboard locally, pass `--var CRIGE_APP_ID:<id>` and `--var DEV_LOCAL_JWKS:<public key set as JSON>` to `wrangler dev --local`, and send a matching `CRIGE-Identity` header. `DEV_LOCAL_JWKS` only works for requests to `127.0.0.1` or `localhost`.
+
+---
+
 <h1 align="center">FormZero</h1>
 
 <div align="center">

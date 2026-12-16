@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "uses": [],
+  "auth": { "mode": "crige" },
+  "health": "/api/health",
+  "egress": [
+    { "host": "api.resend.com", "reason": "Send new-submission email notifications with the Resend API key you enter in the app's settings." }
+  ]
+}

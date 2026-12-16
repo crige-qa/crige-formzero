@@ -31,8 +31,8 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export const meta: Route.MetaFunction = () => [
-  { title: "FormZero - Free Form Backend" },
-  { name: "description", content: "Deploy your own free form backend to Cloudflare" },
+  { title: "FormZero" },
+  { name: "description", content: "Collect submissions from your website forms" },
   { name: "apple-mobile-web-app-title", content: "FormZero" },
 ];
 

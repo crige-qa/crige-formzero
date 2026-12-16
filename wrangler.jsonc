@@ -1,19 +1,13 @@
+// What Crige installs. It runs the committed build in dist/ as it is.
+// After changing anything in app/ or workers/, run `npm run bundle` and commit dist/.
 {
-	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "formzero",
 	"compatibility_date": "2025-04-04",
-	"compatibility_flags": [
-        "nodejs_compat"
-    ],
-	"main": "./workers/app.ts",
-	"observability": {
-		"enabled": true
-	},
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "./dist/worker/index.js",
+	"assets": { "directory": "./dist/client" },
+	"observability": { "enabled": true },
 	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "formzero",
-			"database_id": "4a765081-eab0-424f-984b-e9b638a16de4",
-		}
+		{ "binding": "DB", "database_name": "formzero", "migrations_dir": "migrations" }
 	]
 }

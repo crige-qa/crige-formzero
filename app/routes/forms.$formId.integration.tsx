@@ -54,6 +54,8 @@ export default function IntegrationPage() {
   <input type="text" name="name" placeholder="Your Name" required />
   <input type="email" name="email" placeholder="Your Email" required />
   <textarea name="message" placeholder="Your Message"></textarea>
+  <!-- Spam trap: keep it hidden and empty -->
+  <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none" />
   <button type="submit">Submit</button>
 </form>`
 
@@ -170,6 +172,17 @@ function ContactForm() {
 
       <Card>
         <CardHeader>
+          <CardTitle>Spam protection</CardTitle>
+          <CardDescription>
+            Add a hidden field named <code className="rounded bg-muted px-1 py-0.5 text-xs">_gotcha</code> (see the HTML
+            example). Submissions that fill it in are thrown away. Each visitor can send 10 submissions per 10 minutes,
+            up to 100 KB each. Empty submissions are refused.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Integration Examples</CardTitle>
           <CardDescription>
             Choose your preferred method to submit data to your form.
@@ -214,7 +227,7 @@ function ContactForm() {
                   placeholder="https://yoursite.com/thanks.html"
                 />
                 <p className="text-xs text-muted-foreground">
-                  After submission, users are redirected here. Leave empty to send them back to the page they came from.
+                  After submission, users are redirected here. Use a full http or https address. Leave empty to send them back to the page they came from.
                 </p>
               </div>
               <div className="relative">

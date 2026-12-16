@@ -6,12 +6,9 @@ import {
   SidebarInset,
   SidebarProvider,
 } from "#/components/ui/sidebar"
-import { requireAuth } from "~/lib/require-auth.server"
 
 export async function loader({ context, request }: Route.LoaderArgs) {
   const database = context.cloudflare.env.DB
-
-  const user = await requireAuth(request, database)
 
   // Fetch all forms
   const result = await database
@@ -32,17 +29,15 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     return redirect(`/forms/${forms[0].id}/submissions`)
   }
 
-  return { forms, user }
+  return { forms, user: context.user }
 }
 
 export async function action({ request, context }: Route.ActionArgs) {
   const database = context.cloudflare.env.DB
 
-  await requireAuth(request, database)
-
   const formData = await request.formData()
 
-  const name = formData.get("name") as string
+  const name = String(formData.get("name") ?? "").trim()
 
   if (!name) {
     return { error: "Form name is required" }
@@ -52,7 +47,7 @@ export async function action({ request, context }: Route.ActionArgs) {
   const id = name
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    .replace(/^-+|-+$/g, "") || crypto.randomUUID().slice(0, 8)
 
   // Check if form with this ID already exists
   const existing = await database
@@ -68,9 +63,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 
   await database
     .prepare(
-      "INSERT INTO forms (id, name, created_at, updated_at) VALUES (?, ?, ?, ?)"
+      "INSERT INTO forms (id, name, created_by, created_at, updated_at) VALUES (?, ?, ?, ?, ?)"
     )
-    .bind(id, name, createdAt, createdAt)
+    .bind(id, name, context.user.email, createdAt, createdAt)
     .run()
 
   return redirect(`/forms/${id}/submissions`)

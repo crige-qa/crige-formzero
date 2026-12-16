@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from "#/components/ui/dialog"
 import { Loader2 } from "lucide-react"
-import { requireAuth } from "~/lib/require-auth.server"
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -27,8 +26,6 @@ export const meta: Route.MetaFunction = () => {
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
   const database = context.cloudflare.env.DB
-
-  await requireAuth(request, database)
 
   const form = await database
     .prepare("SELECT id, name FROM forms WHERE id = ?")
@@ -44,8 +41,6 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 
 export async function action({ request, params, context }: Route.ActionArgs) {
   const database = context.cloudflare.env.DB
-
-  await requireAuth(request, database)
 
   const { formId } = params
 

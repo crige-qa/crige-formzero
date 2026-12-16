@@ -13,7 +13,6 @@ import {
   SidebarTrigger,
 } from "#/components/ui/sidebar"
 import type { Form } from "#/types/form";
-import { requireAuth } from "~/lib/require-auth.server";
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -25,13 +24,15 @@ export const meta: Route.MetaFunction = () => {
 export async function loader({ context, params, request }: Route.LoaderArgs) {
   const database = context.cloudflare.env.DB
 
-  await requireAuth(request, database)
-
   // Fetch form details
   const result = await database
     .prepare("SELECT id, name FROM forms WHERE id = ?")
     .bind(params.formId)
     .first()
+
+  if (!result) {
+    throw new Response("Form not found", { status: 404 })
+  }
 
   // If we're at exactly /forms/:formId (with or without trailing slash), redirect to submissions
   const url = new URL(request.url)

@@ -1,11 +1,8 @@
 import type { Route } from "./+types/forms.$formId.submissions.$submissionId"
 import { data } from "react-router"
-import { requireAuth } from "~/lib/require-auth.server"
 
 export async function action({ request, params, context }: Route.ActionArgs) {
   const database = context.cloudflare.env.DB
-
-  await requireAuth(request, database)
 
   if (request.method !== "DELETE") {
     return data(

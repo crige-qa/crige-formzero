@@ -1,9 +1,8 @@
-import { redirect, useFetcher } from "react-router"
+import { redirect, useFetcher, useLoaderData } from "react-router"
 import type { Route } from "./+types/setup"
 import { Button } from "#/components/ui/button"
 import { Input } from "#/components/ui/input"
 import { Label } from "#/components/ui/label"
-import { getAuth } from "~/lib/auth.server"
 
 export const meta: Route.MetaFunction = () => {
   return [
@@ -12,17 +11,8 @@ export const meta: Route.MetaFunction = () => {
   ];
 };
 
-export async function loader({ context, request }: Route.LoaderArgs) {
+export async function loader({ context }: Route.LoaderArgs) {
   const database = context.cloudflare.env.DB
-
-  // Redirect to login if not authenticated
-  const auth = getAuth({ database })
-  const session = await auth.api.getSession({
-    headers: request.headers
-  })
-  if (!session?.user) {
-    return redirect("/login")
-  }
 
   // Check if forms exist - if they do, redirect to /forms
   const result = await database
@@ -33,11 +23,12 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     return redirect("/forms")
   }
 
-  return {}
+  return { email: context.user.email }
 }
 
 export default function Setup() {
   const fetcher = useFetcher<{ error?: string }>()
+  const { email } = useLoaderData<typeof loader>()
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -82,6 +73,7 @@ export default function Setup() {
             {fetcher.state === "submitting" ? "Creating..." : "Create Form"}
           </Button>
         </fetcher.Form>
+        <p className="text-center text-sm text-muted-foreground">Signed in as {email}</p>
       </div>
     </div>
   )

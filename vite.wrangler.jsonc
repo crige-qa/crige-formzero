@@ -1,0 +1,10 @@
+// Used only by Vite (`npm run dev` and `npm run bundle`), which starts from the TypeScript source.
+{
+	"name": "formzero",
+	"compatibility_date": "2025-04-04",
+	"compatibility_flags": ["nodejs_compat"],
+	"main": "./workers/app.ts",
+	"d1_databases": [
+		{ "binding": "DB", "database_name": "formzero", "migrations_dir": "migrations" }
+	]
+}
